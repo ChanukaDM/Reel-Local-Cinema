@@ -1,0 +1,505 @@
+<!doctype html>
+
+<html>
+
+<head>
+    <link rel="stylesheet" href="lib/style.css">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <script src="https://unpkg.com/vue@2" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/brython@3/brython.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/brython@3/brython_stdlib.js"></script>
+</head>
+<!-- <img src="./assets/doni.jpg"> -->
+<!--I've tried to access my plnkr through another window but it doesn't seem to want to work -->
+
+<body onload="brython(1)">
+
+    <!-- Vue script -->
+    <script type="text/python">
+        from browser import window
+        import json
+        import urllib.request
+
+        
+        passwords = {# this code is supposed to log me and my partner in i # don't know why it's not working it may have something to do # with the method
+           
+            }
+        
+        def movieChecker(movieName):
+            print(app.rsvpdMovies)
+            if movieName in app.rsvpdMovies:
+                print("already rsvpd")
+            else:
+                app.rsvpdMovies.append(movieName)
+
+        # BL : Authenticate login credentials
+        def authenticate(event):
+
+            username = app.username
+            password = app.password
+            print(username)
+            print(password)
+            print(app.user_list_data)
+            app.isLoggedIn = False
+            # USER STORY 4
+            for i in range(len(app.user_list_data)):
+                user = app.user_list_data[i]
+                if username == user['loginName'] and password == user['password']:
+                    app.isLoggedIn = True
+                    app.name = username
+                    app.page = app.prevPage
+                    app.currentUserNum = i
+                    for movie in user['selectedFilms']:
+                        for i in range(len(app.film_schedule_data)):
+                            if app.film_schedule_data[i]['title'] == movie:
+                                app.currentUserRSVPList.append(app.film_schedule_data[i])
+                    print("Login successful")
+                    break
+
+            if not app.isLoggedIn:
+                print("Login failed")
+
+
+    
+        def seeDetails(movie):
+            app.currentMovie = movie
+            app.page = 6
+
+        def browse(event):
+            movies = []
+            if app.keyword == '':
+                app.filteredMovieList = app.movieList.copy()
+                return
+            for movie in app.movieList:
+                if app.keyword.lower() in movie['name'].lower():
+                    movies.append(movie)
+            app.filteredMovieList = movies
+            
+
+        def loggedIn(pageNum):
+            app.prevPage = pageNum
+            if app.isLoggedIn:
+                app.page = pageNum
+            else:
+                app.page = 5
+
+            """if app.login=='martin':
+                app.page=1
+            elif app.login== 'chanuka':
+                app.page=1
+            elif app.passwords=='martin123':
+                print('tbd')
+            elif app.passwords=='chanuka123':
+                print("tbd")
+            # We'll come back to this l ater need to find the knocks if condition
+            else:
+            # This code should increment the wrong attempt so if you get # your login wrong then it should see incorrect attempt try # again which it does but it doesn't increment them one at # a time so the page doesn't refresh
+
+                app.wrong += 1
+                if app.wrong>2:
+                    print(" Try Again later")
+                    app.items=[]
+                print("Sorry")"""
+
+        # Sets isLoggedIn to false and sends the user to the home page
+        # USER STORY 2
+        def logOut():
+            app.isLoggedIn = False
+            app.page = 1
+
+        def showHidePassword():
+            if app.currentPasswordType == "password":
+                app.currentPasswordType = "text"
+            else:
+                app.currentPasswordType = "password"
+        
+        # Add yourself to a movie attendee list and then go to the attendees page for that movie
+        # USER STORY 1
+        def addAttendee(movie):
+            for i in range(len(app.film_schedule_data)):
+                if app.film_schedule_data[i]['title'] == movie:
+                    if app.name not in app.film_schedule_data[i]['attendees']:
+                        app.film_schedule_data[i]['attendees'].append(app.name)
+                        app.currentUserRSVPList.append(app.film_schedule_data[i])
+                    seeDetails(app.film_schedule_data[i])
+            # This uses story allows us to put on names into the attendees
+
+        def accessFilmSchedule():
+            app.film_schedule_string = urllib.request.urlopen('https://api.npoint.io/6331cce2357a631a587c').read()
+            app.film_schedule_data = json.loads(app.film_schedule_string)
+
+        def accessUserList():
+            app.user_list_string = urllib.request.urlopen('https://api.npoint.io/331539dc8941cb5b310c').read()
+            app.user_list_data = json.loads(app.user_list_string)
+
+        def saveAvailability():
+            app.user_list_data[app.currentUserNum]['availability'].append({'day': app.day, 'startTime': app.startTime})
+
+        def removeAttendee(movie):
+            for i in range(len(app.film_schedule_data)):
+                if app.film_schedule_data[i]['title'] == movie:
+                    if app.name in app.film_schedule_data[i]['attendees']:
+                        app.film_schedule_data[i]['attendees'].remove(app.name)
+                        app.currentUserRSVPList.remove(app.film_schedule_data[i])
+                    seeDetails(app.film_schedule_data[i])
+
+        app = window.Vue.new({
+            'el': '#app',
+            'data': {
+                'page': 1,
+                'prevPage': 1,
+                'userRsvpList':{},
+                'currentUserRSVPList':[],
+                'movieAttendeesList':[],
+                'rsvpdMovies': [],
+                'isLoggedIn': False,
+                'username': '',
+                'name': '',
+                'password': '',
+                'currentUserNum': -1,
+                'keyword': '',
+                'login': '',
+                'keyword': '',
+                'passwords': '',
+                'film_schedule_string': '',
+                'film_schedule_data': [],
+                'user_list_string': '',
+                'user_list_data': [],
+                'wrong': 0,
+                'currentMovie': None,
+                'currentPasswordType': "password",
+                'day': "",
+                'startTime': ""
+                },
+                'methods': {
+                # this code is supposed to log me and my partner in i 
+                # don't know why it's not working it may have something to do 
+                # with the method
+                    'movieChecker': movieChecker,
+                    'authenticate': authenticate,
+                    'browse': browse,
+                    'seeDetails': seeDetails,
+                    'loggedIn': loggedIn,
+                    'showHidePassword': showHidePassword,
+                    'logOut': logOut,
+                    'addAttendee': addAttendee,
+                    'accessFilmSchedule': accessFilmSchedule,
+                    'accessUserList': accessUserList,
+                    'saveAvailability': saveAvailability,
+                    'removeAttendee': removeAttendee
+                    }
+            })
+
+        # USER STORY 5
+        accessFilmSchedule()
+        accessUserList()
+        # This code accesses the server which allows us to not only # produce the film schedule but allows us to produce the # usernames which allow us to log in with different names
+        for i in range(len(app.film_schedule_data)):
+            app.film_schedule_data[i]['attendees'] = []
+        for user in app.user_list_data:
+            for title in user['selectedFilms']:
+                for i in range(len(app.film_schedule_data)):
+                    if app.film_schedule_data[i]['title'] == title:
+                        app.film_schedule_data[i]['attendees'].append(user['loginName'])
+
+    </script>
+
+    <!-- The when you say when you see the page app it means that it's open implemented into one page of code so in other words it's hidden at the start but it starts it loads the entire page-->
+    <div id="app">
+        <nav id="navigationbar">
+            <ul>
+                <li>
+                    <p @click="page=1">Home</p>
+                </li>
+                <li>
+                    <p @click="loggedIn(page=2)">My RSVPS</p>
+                </li>
+
+                <li>
+                    <p @click="loggedIn(page=3)">My Meetups</p>
+                </li>
+                <li>
+                    <p @click="loggedIn(page = 7)">Create Meetup</p>
+                </li>
+                <li>
+                    <p @click="loggedIn(page = 6)">Movie</p>
+                </li>
+                <li v-if="!isLoggedIn">
+                    <button id='login-button-home' @click="page = 5">Login</button>
+                </li>
+                <li v-if="isLoggedIn">
+                    <button id='login-button-home' @click="logOut()">Logout</button>
+                </li>
+            </ul>
+        </nav>
+
+        <div v-if="page==1">
+            <h1>Reel Local Cinema Home</h1>
+
+            <input id='search-bar' type="search" v-model="keyword" placeholder="Search for a movie..."
+                @input="browse"><br>
+
+            <ul v-if="keyword && movie['title'].length" class="search-results">
+                <li v-for="movie in film_schedule_data" @click="seeDetails(movie)" style="cursor:pointer;">
+                    {{ movie.name || movie.title }}
+                </li>
+                <li v-if="filteredMovieList.length === 0">No movies found.</li>
+            </ul>
+
+            <h2> Movies that are available to watch this week! </h2>
+            <!-- BL: Showing the list of movies using a for loop (v-for) -->
+
+            <!-- They should be a placeholder in the rhcp page in the homepage that is once you've already rsvped for the film you have already rfcp for the film you don't need to rsvp again because there's already code that says that branch you from ours being twice-->
+
+
+            <div class="movie-list">
+                <div class="movie-card" v-for="movie in film_schedule_data">
+                    <img :src="movie.image" alt="Movie Poster" class="movie-poster">
+                    <div class="movie-details">
+                        <h4>{{ movie.title }}</h4>
+                        <p>Genre: {{ movie.genre }}</p>
+                        <p>Date: {{ movie.date }}</p>
+                        <p>Location: {{ movie.location }}</p>
+                        <p>Time: {{ movie.time }}</p>
+                        <!-- only shows buttons if logged in -->
+                        <button v-if="isLoggedIn" @click="addAttendee(movie['title'])">RSVP</button>
+                        <button v-if="isLoggedIn" @click="seeDetails(movie)">See Details</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+
+        <div v-if="page==2">
+            <h1>My RSVPS</h1>
+            <div class="rsvp-container">
+                <!-- The action below details what will happen if the user clicks search they'll be taken to the browse page where they can also rcp for a film And the search button is just saying I'll type this in and press enter and it will search for the film so if the user wanted to know a particular film that's being screened they can go to just browse or they can if they wanted to know anything about the film they can search up the actors and director-->
+                <label for="movie">Enter Movie Name:</label>
+                <input type="search"><br>
+                <button>Search</button><br>
+                <br>
+                <input type="submit" value="Browse All Movies" @click="page = 8">
+
+                <br>
+                <!-- This action right here takes users to the meat page to see attendees and RSVP for different films And the user can say if can say if they're attending a film by clicking yes or if they're not clicked if they're not attending by clicking no And they don't need to provide a reason-->
+
+                <input type="submit" value="See Attendees" @click="page = 6"><br>
+                <br>
+                <div v-for="movie in film_schedule_data">
+                    <label for="rsvp">RSVP for {{ movie['title'] }}:</label>
+                    <input type="submit" value="Add to RSVP List" @click="addAttendee(movie['title'])">
+                </div>
+
+                <p> Current User Id: {{currentUserNum}} </p>
+                <p> Current users RSVP List </p>
+                <div class="rsvp-list-cards">
+                    <div class="rsvp-movie-card" v-for="movie in currentUserRSVPList" :key="movie['title']">
+                        <h3>{{ movie['title'] }}</h3>
+                        <p><strong>Date:</strong> {{ movie['date'] }}</p>
+                        <p><strong>Location:</strong> {{ movie['location'] }}</p>
+                        <p><strong>Time:</strong> {{ movie['time'] }}</p>
+                        <p><strong>Attendees:</strong> {{ movie['attendees'].join(', ') }}</p>
+                        <button class="remove-rsvp-btn" @click="removeAttendee(movie['title'])">Remove RSVP</button>
+                        <button class="see-details-btn" @click="seeDetails(movie)">See Details</button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div v-if="page==7">
+            <h1>Create a Meetup</h1>
+            <div class="meetup-form">
+                <!-- This phone sends you to the invite html document but this html document sets up the meeting conditions and who's invited and where it's located and what day it is what time what movie is being talked about-->
+
+
+                <label for="name">Name:</label>
+                <input type="text"><br><br>
+                <label for="studentID">Student ID:</label>
+                <input type="text"><br><br>
+                <label for="movie">Movie Name:</label>
+                <input type="text"><br>
+                <br>
+                <!-- The input value text field means that you can type something into them exhaled like what time the meeting is where it's located what meeting what movie is being talked about in this case here saying meeting details so all the stuff there needs to be put into the text field is to do with the meeting location and same up above for all the other text fields there they put in whatever the id thing whatever the thing above it says so in the other case it would be name so the user would put the name in and user id they would put the user id in and so forth-->
+                <!-- I don't know how to create the current date and make it show anything onwards-->
+                <!-- I don't know how to validate if the time and date is empty I think it's something to do with a placeholder but I'm unsure if that's business logic-->
+
+                <label for="meetup"> Meeting details </label>
+                <input type="text"><br><br>
+                <label for="date"> Date: </label>
+                <input type="date" id="date" name="date"> <br>
+                <label for="times"> time: </label><br>
+
+                <!-- This code allows you to add time to your meeting so when to the invite the the invited guest can see what time the meeting are and the location of the meeting-->
+
+                <input type="time" id="time" name=" Time">
+                <br>
+                <br>
+                <input type="submit" value="Send invite" @click="page = 9">
+                <input type="reset" value="Cancel"><br>
+                <br>
+
+
+            </div>
+        </div>
+
+        <div v-if="page==3">
+            <h2>My Meetups</h2>
+
+            <!-- Meetup List Section -->
+            <section id="meetup-list">
+                <h3>Your Scheduled Meetups</h3>
+                <div class="meetup-container">
+                    <!-- This will be populated dynamically from meetup.html form submissions -->
+                    <div class="meetup-card" v-for="movie in currentUserRSVPList">
+                        <h4>Movie Title: {{ movie['title'] }}</h4>
+                        <p>Date: {{ movie['date'] }}</p>
+                        <p>
+                        <p>Location: {{ movie['location'] }}
+                        <p>
+                        <p>Time: {{ movie['time'] }}</p>
+                        <p>
+                        <p>Attendees {{ movie['attendees'] }}
+                        <div class="meetup-actions">
+                            <button class="view-attendees-btn" @click="seeDetails(movie)">View Attendees</button>
+                            <button class="remove-meetup-btn" @click="removeAttendee(movie['title'])">Remove from
+                                Schedule</button>
+                            <button class="remove-meetup-btn">Reset Attendees</button>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Set Available Times Section -->
+                <div class="availability-section">
+                    <h3>Set Your Available Times</h3>
+                    <p><i> Select your preffered time for the next meetup </i></p>
+                    <button id="set-availability-btn">Set Available Times</button>
+
+                    <!-- Availability Form (hidden by default) -->
+                    <div id="availability-form" style="display:">
+                        <form>
+                            <label for="available-day">Day:</label>
+                            <input type="day" id="available-day" name="available-day" v-model='day' required>
+
+                            <label for="start-time">Start Time:</label>
+                            <input type="time" id="start-time" name="start-time" v-model='startTime' required>
+
+
+
+                            <button type="submit" @click="saveAvailability()">Save Availability</button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- View Attendees Modal (hidden by default) -->
+            <div id="attendees-modal" style="display:none;">
+                <div class="modal-content">
+                    <span class="close-modal">&times;</span>
+                    <h3>Attendees List</h3>
+                    <ul id="attendees-list">
+
+                        <li>John Doe</li>
+                        <li>Jane Smith</li>
+                        <li>Mike Johnson</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div v-if="page==4">
+            <h1>Reel Local Cinema</h1>
+            <h2>Schedule a Meetup</h2>
+            <div class="schedule-meetup-form">
+                <form action="#" method="post">
+                    <label for="movie-name">Movie Name:</label>
+                    <input type="text" id="movie-name" name="movie-name" required>
+
+                    <label for="date">Date:</label>
+                    <input type="date" id="date" name="date" required>
+
+                    <label for="time">Time:</label>
+                    <input type="time" id="time" name="time" required>
+
+                    <label for="location">Location:</label>
+                    <input type="text" id="location" name="location" required>
+
+                    <button type="submit">Schedule Meetup</button>
+                </form>
+            </div>
+        </div>
+
+        <div v-if="page==5">
+            <header>
+                <h1>Login</h1>
+                <!-- Login Section -->
+                <div class="login-section">
+                    <form @submit.prevent="authenticate">
+                        <!-- These placeholders tell the user that field is empty so I believe that the business logic business logic they tell the user what they need to put into get their login and user name and these are located on the forgot password page as well-->
+                        <input v-model="username" id="useranem" type="text" placeholder="Enter Username" required>
+                        <input v-model="password" id="password" type="password" placeholder=" Enter Password" required>
+                        <div class="button-group">
+                            <input type="submit" value="Login" v-if="!isLoggedIn" @click="page == 1">
+                            <input type="reset" value="Reset">
+                            <p id=forgot-password @click="page == 9">
+                            <p> Forgot Password?</p>
+                        </div>
+                    </form>
+                </div>
+            </header>
+        </div>
+        <div class="movie-page" v-if="page==6">
+
+            <!-- This is the navigation bar it is fully present in all of the html pages-->
+            <!-- I wanted to be if you click on let's say the matrix only the Attendees for the matrix movie Show up-->
+
+            <!-- Here's all the attendees for the movie for the movies-->
+            <!-- This compensate system it said in the manage rsvp thing to manage the rsvps for movie screens That's looking at the film once you've clicked on it but seeing who's staring at and what not I don't know how to do that I think it's to do with this business logic type of stuff but i'm going to get clarity on that and if so i'm hopefully going to finish the ui today all the way today but again I don't know how to do this part of it -->
+            <h1>Reel Local Cinema movie page</h1>
+            <h4>{{ currentMovie.title }}</h4>
+            <p>Date: {{ currentMovie.date }}</p>
+            <p>Location: {{ currentMovie.location }}</p>
+            <p>Time: {{ currentMovie.time }}</p>
+
+            <p>Attendees:</p>
+            <ul>
+                <li v-for="attendee in currentMovie.attendees">{{ attendee }}</li>
+            </ul>
+
+            <!-- says if you have successfully RSVPed for a movie -->
+            <div v-for="movie in currentUserRSVPList">
+                <div v-if="currentMovie.title == movie['title']">
+                    <p>You have successfully RSVPed for this movie.</p>
+                </div>
+            </div>
+
+            <br>
+        </div>
+        <!-- So I want the attendees to be shown with movie location and the time the movie starts at home so I'm just gonna click so all I need to do is add the attendees to the home page which I'm not sure how to do I think it's nothing to do with the html
+            <!-- This compensate system it said in
+            </div>
+            <h4>{{ currentMovie.title }}</h4>
+            <p>Date: {{ currentMovie.date }}</p>
+            <p>Location: {{ currentMovie.location }}</p>
+            <p>Time: {{ currentMovie.time }}</p>
+
+            <p>Attendees:</p>
+            <ul>
+                <li v-for="attendee in currentMovie.attendees">{{ attendee }}</li>
+            </ul>
+
+            <br> <!-- This compensate system it said in the manage rsvp thing to manage the rsvps for movie screens That's looking at the film once you've clicked on it but seeing who's staring at and what not I don't know how to do that I think it's to do with this business logic type of stuff but i'm going to get clarity on that and if so i'm hopefully going to finish the ui today all the way today but again I don't know how to do this part of it 
+      <input type="submit" value="No"><br>
+       <input type=" Submit" value="Yes"
+       <placeholder="Enter Yes you are available to attend revenge is in yen screening"required>-->
+
+
+
+
+    </div>
+
+    </div>
+</body>
+
+</html>
